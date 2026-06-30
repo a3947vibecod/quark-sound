@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#0d1117"/>
+      <stop offset="100%" style="stop-color:#161b22"/>
+    </linearGradient>
+    <linearGradient id="neon" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#ff0080"/>
+      <stop offset="50%" style="stop-color:#ff00ff"/>
+      <stop offset="100%" style="stop-color:#00f0ff"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="32" fill="url(#bg)"/>
+  <rect x="8" y="8" width="240" height="240" rx="24" fill="none" stroke="#00f0ff" stroke-width="2" opacity="0.3"/>
+  <!-- Play triangle -->
+  <polygon points="90,60 90,196 200,128" fill="url(#neon)" opacity="0.9"/>
+  <!-- EQ bars -->
+  <rect x="60" y="210" width="16" height="20" rx="3" fill="#ff0080"/>
+  <rect x="82" y="200" width="16" height="30" rx="3" fill="#ff00ff"/>
+  <rect x="104" y="205" width="16" height="25" rx="3" fill="#00f0ff"/>
+  <rect x="126" y="195" width="16" height="35" rx="3" fill="#00ff88"/>
+  <rect x="148" y="208" width="16" height="22" rx="3" fill="#ffff00"/>
+  <rect x="170" y="200" width="16" height="30" rx="3" fill="#ff8800"/>
+  <rect x="192" y="206" width="16" height="24" rx="3" fill="#ff0080"/>
+  <!-- Text -->
+  <text x="128" y="45" text-anchor="middle" font-family="monospace" font-size="18" font-weight="bold" fill="#00f0ff">RETRO AMP</text>
+  <text x="128" y="58" text-anchor="middle" font-family="monospace" font-size="10" fill="#8fa0c2">v1.4</text>
+</svg>

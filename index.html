@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Quark Sound</title>
+    <style>
+        :root { 
+            --neon: #00f0ff; 
+            --neon-dark: #0088cc; 
+            --bg: #0d1117; 
+        }
+        * { scrollbar-width: none; }
+        *::-webkit-scrollbar { display: none; }
+        html, body { 
+            background: var(--bg); 
+            color: #fff; 
+            font-family: 'Courier New', monospace; 
+            display: block;
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        #splashScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0d1117 0%, #1a1f2e 50%, #0d1117 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            opacity: 1;
+            transition: opacity 0.5s ease-out;
+        }
+
+        #splashScreen.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .splash-content { text-align: center; }
+
+        .splash-logo {
+            font-size: 80px;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px var(--neon), 0 0 40px #ff00ff;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.8; }
+        }
+
+        .splash-title {
+            font-size: 48px;
+            font-weight: bold;
+            color: var(--neon);
+            text-shadow: 0 0 10px var(--neon);
+            margin-bottom: 10px;
+            letter-spacing: 3px;
+        }
+
+        .splash-subtitle {
+            font-size: 16px;
+            color: #8fa0c2;
+            margin-bottom: 40px;
+            letter-spacing: 2px;
+        }
+
+        .loading-bar {
+            width: 300px;
+            height: 3px;
+            background: #1a1f2e;
+            border-radius: 2px;
+            overflow: hidden;
+            margin: 0 auto;
+        }
+
+        .loading-progress {
+            height: 100%;
+            background: linear-gradient(90deg, #ff0080, #ff00ff, #00f0ff, #00ff88);
+            width: 0%;
+            animation: loading 2s ease-in-out forwards;
+        }
+
+        @keyframes loading {
+            0% { width: 0%; }
+            100% { width: 100%; }
+        }
+
+        .loading-text {
+            margin-top: 20px;
+            font-size: 12px;
+            color: var(--neon-dark);
+            letter-spacing: 1px;
+        }
+
+        #playerContainer {
+            display: none;
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100vh;
+            overflow: hidden;
+            scrollbar-width: none;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+        #playerContainer::-webkit-scrollbar { display: none; }
+
+        #playerContainer.show {
+            display: flex;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .player { background: #161b22; border: 2px solid var(--neon); box-shadow: 0 0 20px rgba(0,240,255,0.2); width: 480px; padding: 15px; border-radius: 8px; box-sizing: border-box; }
+        .panel { border: 1px solid var(--neon-dark); padding: 10px; margin-bottom: 15px; background: #0c1015; border-radius: 4px; box-sizing: border-box; position: relative; }
+        
+        .panel-header { font-size: 11px; color: var(--neon-dark); margin-bottom: 8px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; }
+        .track-title { color: var(--neon); font-size: 14px; text-shadow: 0 0 5px var(--neon); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 10px; text-align: center; }
+        .controls { display: flex; justify-content: space-around; margin-bottom: 15px; }
+        button { background: transparent; border: 1px solid var(--neon); color: var(--neon); padding: 6px 12px; cursor: pointer; text-transform: uppercase; font-size: 11px; border-radius: 3px; font-weight: bold; transition: 0.2s; }
+        button:hover { background: var(--neon); color: #000; box-shadow: 0 0 10px var(--neon); }
+        button.active { background: var(--neon); color: #000; box-shadow: 0 0 15px var(--neon); }
+
+        .progress-container { margin-bottom: 15px; background: #0c1015; border: 1px solid var(--neon-dark); border-radius: 4px; padding: 8px; }
+        .progress-bar { width: 100%; height: 6px; background: #1a1f2e; border-radius: 3px; overflow: hidden; margin-bottom: 5px; cursor: pointer; border: 1px solid var(--neon-dark); }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, #ff0080, #ff00ff, #00f0ff, #00ff88); width: 0%; box-shadow: 0 0 5px var(--neon); transition: width 0.1s linear; }
+        .progress-time { display: flex; justify-content: space-between; font-size: 10px; color: var(--neon-dark); letter-spacing: 1px; }
+
+        .eq-container { display: flex; justify-content: space-between; height: 60px; align-items: flex-end; padding: 5px 0; border-bottom: 1px dashed var(--neon-dark); margin-bottom: 10px; }
+        .eq-bar { width: 16px; background: var(--neon); box-shadow: 0 0 5px var(--neon); height: 5%; transition: height 0.05s ease; }
+        .eq-bar.bar-0 { background: #ff0080; box-shadow: 0 0 5px #ff0080; }
+        .eq-bar.bar-1 { background: #ff00ff; box-shadow: 0 0 5px #ff00ff; }
+        .eq-bar.bar-2 { background: #ff0080; box-shadow: 0 0 5px #ff0080; }
+        .eq-bar.bar-3 { background: #ff00ff; box-shadow: 0 0 5px #ff00ff; }
+        .eq-bar.bar-4 { background: #00f0ff; box-shadow: 0 0 5px #00f0ff; }
+        .eq-bar.bar-5 { background: #00ff88; box-shadow: 0 0 5px #00ff88; }
+        .eq-bar.bar-6 { background: #ffff00; box-shadow: 0 0 5px #ffff00; }
+        .eq-bar.bar-7 { background: #ff8800; box-shadow: 0 0 5px #ff8800; }
+        .eq-bar.bar-8 { background: #ff0080; box-shadow: 0 0 5px #ff0080; }
+        .eq-bar.bar-9 { background: #ff00ff; box-shadow: 0 0 5px #ff00ff; }
+        .eq-bar.bar-10 { background: #00f0ff; box-shadow: 0 0 5px #00f0ff; }
+        .eq-bar.bar-11 { background: #00ff88; box-shadow: 0 0 5px #00ff88; }
+        .eq-bar.bar-12 { background: #ffff00; box-shadow: 0 0 5px #ffff00; }
+        .eq-bar.bar-13 { background: #ff8800; box-shadow: 0 0 5px #ff8800; }
+        .eq-bar.bar-14 { background: #ff0080; box-shadow: 0 0 5px #ff0080; }
+        .eq-bar.bar-15 { background: #ff00ff; box-shadow: 0 0 5px #ff00ff; }
+        .knobs { display: flex; justify-content: space-around; margin: 10px 0; flex-wrap: wrap; }
+        .knob-box { text-align: center; font-size: 10px; color: var(--neon-dark); margin: 5px; }
+        .knob-box input { width: 60px; accent-color: var(--neon); }
+        .fx-buttons { display: flex; justify-content: space-around; margin-top: 10px; }
+
+        .playlist-list { max-height: 120px; overflow-y: auto; list-style: none; padding: 0; margin: 0; font-size: 12px; color: #8fa0c2; }
+        .playlist-list li { padding: 6px; border-bottom: 1px solid #21262d; cursor: pointer; }
+        .playlist-list li:hover { background: rgba(0,240,255,0.05); color: #fff; }
+        .playlist-list li.playing { color: var(--neon); font-weight: bold; background: rgba(0,240,255,0.1); text-shadow: 0 0 5px var(--neon); }
+        
+        .native-input { background: transparent; color: #ffff00; border: 1px solid #ffff00; width: 100%; padding: 8px; font-size: 11px; margin-top: 10px; font-family: 'Courier New', monospace; cursor: pointer; text-transform: uppercase; font-weight: bold; border-radius: 3px; transition: 0.2s; text-align: center; }
+        .native-input:hover { background: #ffff00; color: #000; box-shadow: 0 0 10px #ffff00; }
+
+        .viz-container { border: 1px solid var(--neon-dark); border-radius: 4px; background: #0c1015; overflow: hidden; margin-bottom: 15px; position: relative; }
+        .viz-container canvas { display: block; width: 100%; }
+        .viz-buttons { position: absolute; top: 5px; right: 5px; z-index: 2; display: flex; gap: 4px; }
+        .viz-toggle, .viz-detach { background: transparent; border: 1px solid var(--neon-dark); color: var(--neon-dark); padding: 2px 6px; font-size: 9px; cursor: pointer; border-radius: 3px; }
+        .viz-toggle:hover, .viz-detach:hover { background: var(--neon-dark); color: #000; }
+    </style>
+</head>
+<body>
+
+<div id="splashScreen">
+    <div class="splash-content">
+        <div class="splash-logo">&#9835;</div>
+        <div class="splash-title">QUARK SOUND</div>
+        <div class="splash-subtitle">AUDIO PLAYER</div>
+        <div class="loading-bar">
+            <div class="loading-progress"></div>
+        </div>
+        <div class="loading-text">ИНИЦИАЛИЗАЦИЯ... <span id="loadPercent">0</span>%</div>
+    </div>
+</div>
+
+<div id="playerContainer">
+    <div class="player">
+        <div class="panel">
+            <div class="panel-header">QUARK SOUND v1.5</div>
+            <div class="track-title" id="title">[ОЖИДАНИЕ ТРЕКА]</div>
+            <div class="controls">
+                <button onclick="prevTrack()">&#9664;&#9664;</button>
+                <button id="playBtn" onclick="togglePlay()">PLAY</button>
+                <button onclick="nextTrack()">&#9654;&#9654;</button>
+            </div>
+            <div class="progress-container">
+                <div class="progress-bar" id="progressBar" onclick="seekTrack(event)">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <div class="progress-time">
+                    <span id="currentTime">0:00</span>
+                    <span id="duration">0:00</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="eq-container" id="eqContainer"></div>
+            <div class="knobs">
+                <div class="knob-box"><label>VOLUME</label><br><input type="range" id="volume" min="0" max="1" step="0.01" value="0.7" oninput="updateVolume()"></div>
+                <div class="knob-box"><label>BASS</label><br><input type="range" id="bass" min="-10" max="10" value="0" oninput="updateEQ()"></div>
+                <div class="knob-box"><label>MID</label><br><input type="range" id="mid" min="-10" max="10" value="0" oninput="updateEQ()"></div>
+                <div class="knob-box"><label>TREBLE</label><br><input type="range" id="treble" min="-10" max="10" value="0" oninput="updateEQ()"></div>
+            </div>
+            <div class="fx-buttons">
+                <button id="shuffleBtn" onclick="toggleShuffle()">SHUFFLE</button>
+                <button id="repeatBtn" onclick="toggleRepeat()">REPEAT</button>
+                <button id="vizBtn" onclick="openViz()">DETACH</button>
+            </div>
+        </div>
+
+        <div class="viz-container" id="vizContainer">
+            <div class="viz-buttons">
+                <button class="viz-toggle" onclick="toggleViz()">VIS</button>
+            </div>
+            <canvas id="vizCanvas" width="350" height="180"></canvas>
+        </div>
+
+        <div class="panel">
+            <div style="color: #00f0ff; font-size: 11px; margin-bottom: 5px; text-transform: uppercase;">Плейлист:</div>
+            <ul id="playlist" class="playlist-list">
+                <li id="empty-info" style="padding: 5px; color: #435270;">[Список пуст. Выберите файлы ниже]</li>
+            </ul>
+            <label for="fileChooser" class="native-input" style="display: block; margin: 0;">+ ВЫБРАТЬ ФАЙЛЫ</label>
+            <input type="file" id="fileChooser" class="native-input" multiple onchange="handleFiles(this.files)" style="display: none;">
+        </div>
+
+        <div style="text-align: center; margin-top: 10px; padding: 6px; font-size: 9px; color: #0088cc; letter-spacing: 1px; border-top: 1px solid #21262d;">
+            Created by Andrey Matveev
+        </div>
+    </div>
+</div>
+
+<script>
+    const { ipcRenderer } = require('electron');
+
+    const loadPercentEl = document.getElementById('loadPercent');
+    let loadProgress = 0;
+    const loadInterval = setInterval(() => {
+        loadProgress += 1;
+        if (loadProgress > 100) loadProgress = 100;
+        loadPercentEl.textContent = loadProgress;
+        if (loadProgress >= 100) clearInterval(loadInterval);
+    }, 25);
+
+    window.addEventListener('load', () => {
+        setTimeout(() => {
+            clearInterval(loadInterval);
+            loadPercentEl.textContent = '100';
+            document.getElementById('splashScreen').classList.add('hidden');
+            document.getElementById('playerContainer').classList.add('show');
+            scalePlayer();
+        }, 2500);
+    });
+
+    function scalePlayer() {
+        const player = document.querySelector('.player');
+        if (!player) return;
+        const ww = window.innerWidth;
+        const wh = window.innerHeight;
+        const pw = 510;
+        const ph = player.scrollHeight || 750;
+        const scaleX = (ww - 10) / pw;
+        const scaleY = (wh - 10) / ph;
+        const s = Math.min(scaleX, scaleY, 1.0);
+        player.style.transform = 'scale(' + s + ')';
+        player.style.transformOrigin = 'top center';
+    }
+
+    window.addEventListener('resize', scalePlayer);
+
+    ipcRenderer.on('viz-closed', () => {
+        vizWindowOpen = false;
+        document.getElementById('vizContainer').style.display = 'block';
+    });
+
+    const eqContainer = document.getElementById('eqContainer');
+    const totalBars = 16;
+    for (let i = 0; i < totalBars; i++) {
+        let bar = document.createElement('div');
+        bar.className = 'eq-bar bar-' + i;
+        eqContainer.appendChild(bar);
+    }
+    const barsElements = document.querySelectorAll('.eq-bar');
+
+    let audioCtx, audioSource, analyser, bassFilter, midFilter, trebleFilter, gainNode;
+    const audio = new Audio();
+    audio.volume = 0.7;
+    let tracks = [];
+    let currentTrackIdx = -1;
+    let isShuffle = false;
+    let isRepeat = false;
+
+    function initAudio() {
+        if (audioCtx) return;
+        try {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            audioSource = audioCtx.createMediaElementSource(audio);
+            analyser = audioCtx.createAnalyser();
+            analyser.fftSize = 64;
+
+            gainNode = audioCtx.createGain();
+            gainNode.gain.value = audio.volume;
+
+            bassFilter = audioCtx.createBiquadFilter(); bassFilter.type = 'lowshelf'; bassFilter.frequency.value = 200;
+            midFilter = audioCtx.createBiquadFilter(); midFilter.type = 'peaking'; midFilter.frequency.value = 1000; midFilter.Q.value = 1;
+            trebleFilter = audioCtx.createBiquadFilter(); trebleFilter.type = 'highshelf'; trebleFilter.frequency.value = 4000;
+
+            audioSource.connect(bassFilter);
+            bassFilter.connect(midFilter);
+            midFilter.connect(trebleFilter);
+            trebleFilter.connect(gainNode);
+            gainNode.connect(analyser);
+            analyser.connect(audioCtx.destination);
+        } catch(e) { console.log(e); }
+    }
+
+    function updateVolume() {
+        const val = document.getElementById('volume').value;
+        audio.volume = val;
+        if (gainNode) gainNode.gain.value = val;
+    }
+
+    function updateEQ() {
+        if (!audioCtx) return;
+        bassFilter.gain.value = document.getElementById('bass').value;
+        midFilter.gain.value = document.getElementById('mid').value;
+        trebleFilter.gain.value = document.getElementById('treble').value;
+    }
+
+    function formatTime(seconds) {
+        if (!isFinite(seconds)) return '0:00';
+        const mins = Math.floor(seconds / 60);
+        const secs = Math.floor(seconds % 60);
+        return mins + ':' + (secs < 10 ? '0' : '') + secs;
+    }
+
+    function updateProgress() {
+        if (audio.duration) {
+            const percent = (audio.currentTime / audio.duration) * 100;
+            document.getElementById('progressFill').style.width = percent + '%';
+            document.getElementById('currentTime').textContent = formatTime(audio.currentTime);
+            document.getElementById('duration').textContent = formatTime(audio.duration);
+        }
+    }
+
+    function seekTrack(event) {
+        const progressBar = document.getElementById('progressBar');
+        const rect = progressBar.getBoundingClientRect();
+        const percent = (event.clientX - rect.left) / rect.width;
+        audio.currentTime = percent * audio.duration;
+    }
+
+    function handleFiles(files) {
+        if (!files || files.length === 0) return;
+        const emptyInfo = document.getElementById('empty-info');
+        if (emptyInfo) emptyInfo.remove();
+        for (let i = 0; i < files.length; i++) {
+            tracks.push({
+                name: files[i].name.replace(/\.[^/.]+$/, ''),
+                url: URL.createObjectURL(files[i])
+            });
+        }
+        renderPlaylist();
+        if (currentTrackIdx === -1 && tracks.length > 0) playTrack(0);
+    }
+
+    function renderPlaylist() {
+        const list = document.getElementById('playlist');
+        list.innerHTML = '';
+        tracks.forEach((track, idx) => {
+            const li = document.createElement('li');
+            li.textContent = (idx + 1) + '. ' + track.name;
+            if (idx === currentTrackIdx) li.className = 'playing';
+            li.onclick = () => playTrack(idx);
+            list.appendChild(li);
+        });
+    }
+
+    function playTrack(idx) {
+        if (idx < 0 || idx >= tracks.length) return;
+        currentTrackIdx = idx;
+        audio.src = tracks[idx].url;
+        document.getElementById('title').textContent = tracks[idx].name;
+        renderPlaylist();
+        audio.play().then(() => {
+            initAudio();
+            document.getElementById('playBtn').textContent = 'PAUSE';
+            visualize();
+        }).catch(e => console.log(e));
+    }
+
+    function togglePlay() {
+        if (tracks.length === 0) return;
+        if (audio.paused) {
+            audio.play().then(() => {
+                initAudio();
+                document.getElementById('playBtn').textContent = 'PAUSE';
+                visualize();
+            });
+        } else {
+            audio.pause();
+            document.getElementById('playBtn').textContent = 'PLAY';
+        }
+    }
+
+    function nextTrack() {
+        if (tracks.length === 0) return;
+        if (isShuffle) {
+            playTrack(Math.floor(Math.random() * tracks.length));
+        } else {
+            let next = currentTrackIdx + 1;
+            if (next >= tracks.length) next = 0;
+            playTrack(next);
+        }
+    }
+
+    function prevTrack() {
+        if (tracks.length === 0) return;
+        let prev = currentTrackIdx - 1;
+        if (prev < 0) prev = tracks.length - 1;
+        playTrack(prev);
+    }
+
+    function toggleShuffle() { isShuffle = !isShuffle; document.getElementById('shuffleBtn').classList.toggle('active', isShuffle); }
+    function toggleRepeat() { isRepeat = !isRepeat; audio.loop = isRepeat; document.getElementById('repeatBtn').classList.toggle('active', isRepeat); }
+
+    audio.onended = () => { if (!isRepeat) nextTrack(); };
+    audio.ontimeupdate = updateProgress;
+
+    function openViz() {
+        vizWindowOpen = true;
+        ipcRenderer.send('open-viz-window');
+        document.getElementById('vizContainer').style.display = 'none';
+    }
+
+    const vizCanvas = document.getElementById('vizCanvas');
+    const vizCtx = vizCanvas.getContext('2d');
+    let vizEnabled = true;
+    let vizTime = 0;
+
+    const neonColors = ['#ff0080', '#ff00ff', '#00f0ff', '#00ff88', '#ffff00', '#ff8800'];
+
+    function toggleViz() {
+        vizEnabled = !vizEnabled;
+        vizCanvas.style.display = vizEnabled ? 'block' : 'none';
+    }
+
+    function drawTriangle(ctx, x, y, size, rotation) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rotation);
+        ctx.beginPath();
+        ctx.moveTo(0, -size);
+        ctx.lineTo(-size * 0.866, size * 0.5);
+        ctx.lineTo(size * 0.866, size * 0.5);
+        ctx.closePath();
+        ctx.restore();
+    }
+
+    function drawDiamond(ctx, x, y, size, rotation) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rotation);
+        ctx.beginPath();
+        ctx.moveTo(0, -size);
+        ctx.lineTo(size * 0.6, 0);
+        ctx.lineTo(0, size);
+        ctx.lineTo(-size * 0.6, 0);
+        ctx.closePath();
+        ctx.restore();
+    }
+
+    function drawHexagon(ctx, x, y, size, rotation) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rotation);
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+            const angle = (Math.PI / 3) * i - Math.PI / 2;
+            const px = Math.cos(angle) * size;
+            const py = Math.sin(angle) * size;
+            i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.restore();
+    }
+
+    function drawStar(ctx, x, y, size, rotation, points) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rotation);
+        ctx.beginPath();
+        for (let i = 0; i < points * 2; i++) {
+            const r = i % 2 === 0 ? size : size * 0.4;
+            const angle = (Math.PI / points) * i - Math.PI / 2;
+            const px = Math.cos(angle) * r;
+            const py = Math.sin(angle) * r;
+            i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.restore();
+    }
+
+    const shapes = [];
+    for (let i = 0; i < 12; i++) {
+        shapes.push({
+            type: i % 5,
+            x: Math.random() * 350,
+            y: Math.random() * 180,
+            baseSize: 8 + Math.random() * 18,
+            rotSpeed: (Math.random() - 0.5) * 0.04,
+            rot: Math.random() * Math.PI * 2,
+            colorIdx: Math.floor(Math.random() * neonColors.length),
+            orbitRadius: 10 + Math.random() * 40,
+            orbitSpeed: (Math.random() - 0.5) * 0.02,
+            orbitAngle: Math.random() * Math.PI * 2
+        });
+    }
+
+    let vizData = null;
+    let frameCount = 0;
+    let vizWindowOpen = false;
+
+    function visualize() {
+        if (!analyser || audio.paused) return;
+        const bufferLength = analyser.frequencyBinCount;
+        const dataArray = new Uint8Array(bufferLength);
+        analyser.getByteFrequencyData(dataArray);
+
+        frameCount++;
+        if (vizWindowOpen && frameCount % 3 === 0) {
+            ipcRenderer.send('viz-data', Array.from(dataArray));
+        }
+
+        for (let i = 0; i < totalBars; i++) {
+            let val = dataArray[i] || 0;
+            let percent = (val / 255) * 100;
+            barsElements[i].style.height = Math.max(5, percent) + '%';
+        }
+
+        if (vizEnabled) {
+            vizCtx.fillStyle = 'rgba(12, 17, 21, 0.3)';
+            vizCtx.fillRect(0, 0, 350, 180);
+
+            const bass = (dataArray[0] + dataArray[1] + dataArray[2]) / 3 / 255;
+            const mid = (dataArray[4] + dataArray[5] + dataArray[6]) / 3 / 255;
+            const treble = (dataArray[10] + dataArray[11] + dataArray[12]) / 3 / 255;
+            const energy = (bass + mid + treble) / 3;
+
+            vizTime += 0.02;
+
+            shapes.forEach((s, i) => {
+                s.rot += s.rotSpeed + energy * 0.08;
+                s.orbitAngle += s.orbitSpeed;
+
+                const freqIdx = Math.floor((i / shapes.length) * bufferLength);
+                const freqVal = dataArray[freqIdx] || 0;
+                const freqNorm = freqVal / 255;
+
+                const cx = 175 + Math.cos(vizTime * 0.5 + i) * 50;
+                const cy = 90 + Math.sin(vizTime * 0.3 + i * 0.7) * 30;
+
+                s.x = cx + Math.cos(s.orbitAngle) * s.orbitRadius * (1 + freqNorm * 0.8);
+                s.y = cy + Math.sin(s.orbitAngle) * s.orbitRadius * 0.6 * (1 + freqNorm * 0.8);
+
+                s.x = Math.max(20, Math.min(330, s.x));
+                s.y = Math.max(20, Math.min(160, s.y));
+
+                const size = s.baseSize * (0.8 + freqNorm * 1.5);
+                const alpha = 0.3 + freqNorm * 0.7;
+
+                vizCtx.strokeStyle = neonColors[s.colorIdx];
+                vizCtx.lineWidth = 1.5;
+                vizCtx.globalAlpha = alpha;
+                vizCtx.shadowColor = neonColors[s.colorIdx];
+                vizCtx.shadowBlur = 8 + freqNorm * 15;
+
+                vizCtx.beginPath();
+                switch (s.type) {
+                    case 0: drawTriangle(vizCtx, s.x, s.y, size, s.rot); break;
+                    case 1: vizCtx.arc(s.x, s.y, size, 0, Math.PI * 2); break;
+                    case 2: drawDiamond(vizCtx, s.x, s.y, size, s.rot); break;
+                    case 3: drawHexagon(vizCtx, s.x, s.y, size, s.rot); break;
+                    case 4: drawStar(vizCtx, s.x, s.y, size, s.rot, 5); break;
+                }
+                vizCtx.stroke();
+
+                vizCtx.shadowBlur = 0;
+                vizCtx.globalAlpha = 1;
+            });
+
+            vizCtx.globalAlpha = 0.15;
+            vizCtx.strokeStyle = '#00f0ff';
+            vizCtx.lineWidth = 1;
+            for (let i = 0; i < bufferLength; i++) {
+                const val = dataArray[i] || 0;
+                const h = (val / 255) * 60;
+                vizCtx.beginPath();
+                vizCtx.moveTo(i * (350 / bufferLength), 180);
+                vizCtx.lineTo(i * (350 / bufferLength), 180 - h);
+                vizCtx.stroke();
+            }
+            vizCtx.globalAlpha = 1;
+        }
+
+        requestAnimationFrame(visualize);
+    }
+</script>
+</body>
+</html>

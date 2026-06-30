@@ -1,0 +1,52 @@
+{
+  "name": "retro-amp-pro",
+  "version": "1.5.0",
+  "description": "Quark Sound - Audio Player",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win --config.win.signAndEditExecutable=false",
+    "build:portable": "electron-builder --win portable --config.win.signAndEditExecutable=false",
+    "build:nsis": "electron-builder --win nsis --config.win.signAndEditExecutable=false"
+  },
+  "author": "RetroAmp",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "build": {
+    "appId": "com.retroamp.pro",
+    "productName": "Quark Sound",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "index.html",
+      "viz.html",
+      "icon.ico"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64", "ia32"]
+        }
+      ],
+      "icon": "icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "installerIcon": "icon.ico",
+      "uninstallerIcon": "icon.ico",
+      "installerHeaderIcon": "icon.ico",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Quark Sound",
+      "unicode": true
+    }
+  }
+}
